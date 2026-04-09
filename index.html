@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitLog — Your Daily Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #212121;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0ede8;
+    --muted: #888;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --accent3: #47c8ff;
+    --green: #5dffa0;
+    --red: #ff5f5f;
+    --amber: #ffb347;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 20%, rgba(232,255,71,0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(71,200,255,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15,15,15,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 58px;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .date-display { font-size: 13px; color: var(--muted); }
+  #today-date { color: var(--text); font-weight: 500; }
+
+  /* LAYOUT */
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 20px; position: relative; z-index: 1; }
+
+  /* SCORE STRIP */
+  .score-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 28px;
+  }
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .score-card:hover { border-color: var(--border2); }
+  .sc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .sc-val { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; line-height: 1; }
+  .sc-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; }
+  .tab-btn {
+    flex: 1; padding: 9px 12px; border: none; background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer;
+    border-radius: calc(var(--radius) - 4px); transition: all 0.2s; letter-spacing: 0.01em;
+  }
+  .tab-btn.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* TAB PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SECTION CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .icon { font-size: 16px; }
+
+  /* FORM ELEMENTS */
+  input, select, textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 12px;
+    transition: border-color 0.2s; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.full { grid-template-columns: 1fr; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 10px 20px; border-radius: var(--radius-sm); border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; letter-spacing: 0.01em;
+  }
+  .btn-accent { background: var(--accent); color: #0f0f0f; }
+  .btn-accent:hover { background: #d4eb2a; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid rgba(255,95,95,0.3); }
+  .btn-danger:hover { background: rgba(255,95,95,0.1); }
+
+  /* LOG ENTRIES */
+  .log-list { display: flex; flex-direction: column; gap: 8px; }
+  .log-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 10px 14px; border: 1px solid var(--border);
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .log-item-left { display: flex; align-items: center; gap: 10px; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .log-name { font-size: 14px; font-weight: 500; }
+  .log-meta { font-size: 12px; color: var(--muted); }
+  .log-item-right { display: flex; align-items: center; gap: 8px; }
+  .log-badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 500; }
+
+  /* ANALYSIS */
+  .analysis-block {
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border-left: 3px solid;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .analysis-block.good { border-left-color: var(--green); }
+  .analysis-block.warn { border-left-color: var(--amber); }
+  .analysis-block.bad { border-left-color: var(--red); }
+  .analysis-block.info { border-left-color: var(--accent3); }
+  .ab-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 7px; }
+  .ab-body { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+  /* PROGRESS RING */
+  .ring-wrap { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; }
+  .ring-label { font-size: 11px; color: var(--muted); text-align: center; }
+
+  /* HISTORY TABLE */
+  .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .history-table th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  .history-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: var(--surface2); }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+  .empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* STREAK */
+  .streak-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .streak-day { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .streak-day.done { background: rgba(93,255,160,0.12); border-color: rgba(93,255,160,0.35); color: var(--green); }
+  .streak-day.today-dot { border-color: var(--accent); color: var(--accent); }
+
+  /* IF WINDOW VIZ */
+  .if-visual { display: flex; height: 32px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-top: 10px; }
+  .if-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; }
+
+  /* MACROS BAR */
+  .macro-row { margin-bottom: 10px; }
+  .macro-label-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .macro-bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .macro-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+
+  /* SUGGESTION CHIPS */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; transition: all 0.15s;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MEAL FILTER BUTTONS */
+  .meal-filter-btn {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  }
+  .meal-filter-btn.active { background: var(--accent); color: #0f0f0f; border-color: var(--accent); }
+  .meal-filter-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+  /* MEAL CARDS */
+  .meal-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; transition: border-color 0.2s;
+    cursor: default;
+  }
+  .meal-card:hover { border-color: var(--border2); }
+  .meal-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+  .meal-card-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .meal-card-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .meal-tag { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .tag-lunch { background: rgba(71,200,255,0.12); color: #47c8ff; }
+  .tag-dinner { background: rgba(192,132,252,0.12); color: #c084fc; }
+  .tag-highprot { background: rgba(93,255,160,0.12); color: #5dffa0; }
+  .tag-lowcal { background: rgba(232,255,71,0.12); color: #e8ff47; }
+  .tag-quick { background: rgba(255,107,53,0.12); color: #ff6b35; }
+  .meal-macros { display: flex; gap: 10px; font-size: 11px; color: var(--muted); }
+  .meal-macro-item { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .meal-macro-val { font-size: 13px; font-weight: 600; color: var(--text); }
+  .meal-ingredients { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; border-top: 1px solid var(--border); padding-top: 8px; }
+  .log-meal-btn { margin-top: 10px; width: 100%; padding: 7px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; }
+  .log-meal-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* WEEKLY PLAN */
+  .week-day-row { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .week-day-row:last-child { border-bottom: none; }
+  .week-day-label { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+  .week-meals-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .week-meal-item { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px; border: 1px solid var(--border); }
+  .week-meal-type { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 3px; }
+  .week-meal-name { font-size: 13px; font-weight: 500; }
+  .week-meal-macro { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* SMART SUGGESTION */
+  .smart-card { background: var(--surface2); border: 1px solid rgba(232,255,71,0.2); border-radius: var(--radius); padding: 16px; }
+  .smart-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .smart-emoji { font-size: 28px; }
+  .smart-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .smart-reason { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.55; }
+  .smart-macros { display: flex; gap: 12px; flex-wrap: wrap; }
+  .smart-macro { background: var(--surface); border-radius: var(--radius-sm); padding: 8px 14px; text-align: center; border: 1px solid var(--border); }
+  .smart-macro-val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  .smart-macro-lbl { font-size: 10px; color: var(--muted); }
+
+
+  @media (max-width: 600px) {
+    .score-strip { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .form-row.three { grid-template-columns: 1fr 1fr; }
+    header { padding: 0 14px; }
+    .container { padding: 16px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Fit<span>Log</span></div>
+  <div class="date-display">Today: <span id="today-date"></span></div>
+</header>
+
+<div class="container">
+
+  <!-- SCORE STRIP -->
+  <div class="score-strip">
+    <div class="score-card">
+      <div class="sc-label">Workouts today</div>
+      <div class="sc-val" id="score-workouts" style="color:var(--accent)">0</div>
+      <div class="sc-sub">exercises logged</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">Meals today</div>
+      <div class="sc-val" id="score-meals" style="color:var(--accent3)">0</div>
+      <div class="sc-sub">entries logged</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">Calories est.</div>
+      <div class="sc-val" id="score-cals" style="color:var(--accent2)">0</div>
+      <div class="sc-sub">kcal today</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">Streak</div>
+      <div class="sc-val" id="score-streak" style="color:var(--green)">0</div>
+      <div class="sc-sub">days active</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('log')">Log Today</button>
+    <button class="tab-btn" onclick="switchTab('analysis')">Analysis</button>
+    <button class="tab-btn" onclick="switchTab('meals')">🥗 Meal Plan</button>
+    <button class="tab-btn" onclick="switchTab('history')">History</button>
+  </div>
+
+  <!-- LOG PANEL -->
+  <div class="panel active" id="panel-log">
+
+    <!-- WORKOUT LOGGER -->
+    <div class="card">
+      <div class="card-title"><span class="icon">💪</span> Log Exercise</div>
+      <div class="form-row three">
+        <div>
+          <label>Exercise name</label>
+          <input type="text" id="ex-name" placeholder="e.g. Barbell squat">
+        </div>
+        <div>
+          <label>Category</label>
+          <select id="ex-cat">
+            <option value="Strength">Strength</option>
+            <option value="HIIT">HIIT</option>
+            <option value="Cardio">Cardio</option>
+            <option value="Core">Core</option>
+            <option value="Mobility">Mobility</option>
+          </select>
+        </div>
+        <div>
+          <label>Time done</label>
+          <input type="time" id="ex-time">
+        </div>
+      </div>
+      <div class="form-row three">
+        <div>
+          <label>Sets</label>
+          <input type="number" id="ex-sets" placeholder="e.g. 4" min="1">
+        </div>
+        <div>
+          <label>Reps / Duration</label>
+          <input type="text" id="ex-reps" placeholder="e.g. 8 or 30s">
+        </div>
+        <div>
+          <label>Weight (kg) — optional</label>
+          <input type="number" id="ex-weight" placeholder="e.g. 60">
+        </div>
+      </div>
+      <div class="form-row full" style="margin-bottom:14px;">
+        <div>
+          <label>Notes (optional)</label>
+          <input type="text" id="ex-notes" placeholder="e.g. felt easy, increase next time">
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="logExercise()">+ Add Exercise</button>
+    </div>
+
+    <!-- EXERCISE LOG LIST -->
+    <div class="card" id="ex-log-card">
+      <div class="card-title"><span class="icon">🏋️</span> Today's Exercises</div>
+      <div class="log-list" id="ex-log-list">
+        <div class="empty"><div class="empty-icon">🏃</div>No exercises logged yet. Add your first one above.</div>
+      </div>
+    </div>
+
+    <!-- MEAL LOGGER -->
+    <div class="card" style="margin-top:8px;">
+      <div class="card-title"><span class="icon">🍽️</span> Log Meal / Food</div>
+      <div class="form-row three">
+        <div>
+          <label>Food / Meal name</label>
+          <input type="text" id="food-name" placeholder="e.g. Chicken rice bowl">
+        </div>
+        <div>
+          <label>Meal type</label>
+          <select id="food-type">
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
+            <option value="Pre-workout">Pre-workout</option>
+            <option value="Post-workout">Post-workout</option>
+          </select>
+        </div>
+        <div>
+          <label>Time eaten</label>
+          <input type="time" id="food-time">
+        </div>
+      </div>
+      <div class="form-row three">
+        <div>
+          <label>Est. calories (kcal)</label>
+          <input type="number" id="food-cals" placeholder="e.g. 450">
+        </div>
+        <div>
+          <label>Protein (g) — approx</label>
+          <input type="number" id="food-protein" placeholder="e.g. 35">
+        </div>
+        <div>
+          <label>Carbs (g) — approx</label>
+          <input type="number" id="food-carbs" placeholder="e.g. 50">
+        </div>
+      </div>
+      <div class="form-row full" style="margin-bottom:14px;">
+        <div>
+          <label>Notes</label>
+          <input type="text" id="food-notes" placeholder="e.g. cooked at home, no oil">
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="logFood()">+ Add Meal</button>
+    </div>
+
+    <!-- FOOD LOG LIST -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🥗</span> Today's Meals</div>
+      <div class="log-list" id="food-log-list">
+        <div class="empty"><div class="empty-icon">🥦</div>No meals logged yet. Log your first meal above.</div>
+      </div>
+    </div>
+
+    <!-- IF WINDOW -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⏱️</span> Intermittent Fasting Window</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Your eating window: <strong style="color:var(--text)">1:00 PM – 10:00 PM (9 hrs)</strong> · Fasting: 15 hrs</div>
+      <div class="if-visual" id="if-visual"></div>
+      <div id="if-status" style="font-size:13px;margin-top:10px;color:var(--muted);"></div>
+    </div>
+
+  </div>
+
+  <!-- ANALYSIS PANEL -->
+  <div class="panel" id="panel-analysis">
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Today's Macro Summary</div>
+      <div id="macro-display">
+        <div class="macro-row">
+          <div class="macro-label-row"><span>Calories</span><span id="mac-cals-val" style="color:var(--accent2)">0 / 1800 kcal</span></div>
+          <div class="macro-bar-bg"><div class="macro-bar-fill" id="mac-cals-bar" style="background:var(--accent2);width:0%"></div></div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-label-row"><span>Protein</span><span id="mac-prot-val" style="color:var(--green)">0 / 120 g</span></div>
+          <div class="macro-bar-bg"><div class="macro-bar-fill" id="mac-prot-bar" style="background:var(--green);width:0%"></div></div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-label-row"><span>Carbs</span><span id="mac-carb-val" style="color:var(--accent3)">0 / 180 g</span></div>
+          <div class="macro-bar-bg"><div class="macro-bar-fill" id="mac-carb-bar" style="background:var(--accent3);width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🎯</span> Progress Check</div>
+      <div id="analysis-output">
+        <div class="empty"><div class="empty-icon">📈</div>Log some exercises and meals first to see your analysis.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">💡</span> Suggestions for You</div>
+      <div id="suggestions-output">
+        <div class="empty">Log today's data to get personalised suggestions.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔥</span> Weekly Workout Streak</div>
+      <div id="streak-display"></div>
+    </div>
+
+  </div>
+
+  <!-- MEAL PLAN PANEL -->
+  <div class="panel" id="panel-meals">
+
+    <!-- TODAY'S SMART SUGGESTION -->
+    <div class="card" style="border-color:rgba(232,255,71,0.2);">
+      <div class="card-title"><span class="icon">🎯</span> Today's Smart Meal Suggestion</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Based on what you've already logged today — filling your remaining protein, calories & nutrients.</div>
+      <div id="smart-suggestion-output">
+        <div class="empty"><div class="empty-icon">🧠</div>Log today's meals first to get a personalised suggestion for what to eat next.</div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🔍</span> Browse Indian Veg Meal Library</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" id="meal-filters">
+        <button class="meal-filter-btn active" data-filter="all" onclick="filterMeals('all',this)">All</button>
+        <button class="meal-filter-btn" data-filter="Lunch" onclick="filterMeals('Lunch',this)">Lunch</button>
+        <button class="meal-filter-btn" data-filter="Dinner" onclick="filterMeals('Dinner',this)">Dinner</button>
+        <button class="meal-filter-btn" data-filter="High Protein" onclick="filterMeals('High Protein',this)">High Protein</button>
+        <button class="meal-filter-btn" data-filter="Low Cal" onclick="filterMeals('Low Cal',this)">Low Cal</button>
+        <button class="meal-filter-btn" data-filter="Quick" onclick="filterMeals('Quick',this)">Quick (≤20 min)</button>
+        <button class="meal-filter-btn" data-filter="My Meals" onclick="filterMeals('My Meals',this)" style="border-color:rgba(232,255,71,0.4);color:var(--accent);">⭐ My Meals</button>
+      </div>
+      <div id="meal-library-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;"></div>
+    </div>
+
+    <!-- WEEKLY MEAL PLANNER -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📅</span> Weekly Meal Plan (Indian Veg)</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">A full week of high-protein Indian vegetarian meals designed for your fat loss goal.</div>
+      <div id="weekly-plan-output"></div>
+    </div>
+
+    <!-- ADD YOUR OWN MEAL -->
+    <div class="card" style="border-color:rgba(232,255,71,0.15);">
+      <div class="card-title"><span class="icon">➕</span> Add Your Own Meal</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Eat something regularly that's not in the library? Add it once and it's saved forever — will appear in suggestions too.</div>
+      <div class="form-row three">
+        <div>
+          <label>Meal name</label>
+          <input type="text" id="cm-name" placeholder="e.g. Mama's Dal Baati">
+        </div>
+        <div>
+          <label>Emoji</label>
+          <input type="text" id="cm-emoji" value="🍽️" maxlength="2" style="font-size:20px;text-align:center;">
+        </div>
+        <div>
+          <label>Meal type</label>
+          <select id="cm-type">
+            <option>Lunch</option>
+            <option>Dinner</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="grid-template-columns:repeat(4,1fr);">
+        <div><label>Calories</label><input type="number" id="cm-cals" placeholder="450"></div>
+        <div><label>Protein (g)</label><input type="number" id="cm-protein" placeholder="22"></div>
+        <div><label>Carbs (g)</label><input type="number" id="cm-carbs" placeholder="50"></div>
+        <div><label>Fat (g)</label><input type="number" id="cm-fat" placeholder="10"></div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Prep time (min)</label>
+          <input type="number" id="cm-time" placeholder="25">
+        </div>
+        <div>
+          <label>Tags</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:6px;">
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;"><input type="checkbox" class="cm-tag-check" value="High Protein"> High Protein</label>
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;"><input type="checkbox" class="cm-tag-check" value="Low Cal"> Low Cal</label>
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;"><input type="checkbox" class="cm-tag-check" value="Quick"> Quick</label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row full" style="margin-bottom:8px;">
+        <div><label>Ingredients (optional)</label><input type="text" id="cm-ingredients" placeholder="e.g. 2 baati, 1 cup dal, ghee, spices"></div>
+      </div>
+      <div class="form-row full" style="margin-bottom:14px;">
+        <div><label>Why it's good for fat loss (optional)</label><input type="text" id="cm-why" placeholder="e.g. High protein from dal, complex carbs from baati"></div>
+      </div>
+      <button class="btn btn-accent" onclick="submitCustomMeal()">⭐ Save to My Meals</button>
+    </div>
+
+  </div>
+
+  <!-- HISTORY PANEL -->
+  <div class="panel" id="panel-history">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0"><span class="icon">📅</span> Full Log History</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export CSV</button>
+      </div>
+      <div id="history-output">
+        <div class="empty"><div class="empty-icon">📋</div>No history yet. Start logging today!</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div class="card-title" style="margin-bottom:0"><span class="icon">⚠️</span> Danger Zone</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear all data</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+const GOAL_CALS = 1800, GOAL_PROTEIN = 120, GOAL_CARBS = 180;
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('fitlog_data') || '{}'); } catch(e) { return {}; }
+}
+function saveData(d) { localStorage.setItem('fitlog_data', JSON.stringify(d)); }
+
+function getTodayLog() {
+  const d = loadData();
+  const k = todayKey();
+  if (!d[k]) d[k] = { exercises: [], meals: [] };
+  return { data: d, key: k, day: d[k] };
+}
+
+// ─── INIT ────────────────────────────────────────────────
+window.onload = () => {
+  const now = new Date();
+  document.getElementById('today-date').textContent = now.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  const hhmm = now.toTimeString().slice(0,5);
+  document.getElementById('ex-time').value = hhmm;
+  document.getElementById('food-time').value = hhmm;
+  renderAll();
+};
+
+// ─── TAB ─────────────────────────────────────────────────
+function switchTab(name) {
+  const names = ['log','analysis','meals','history'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', names[i] === name));
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', ['panel-log','panel-analysis','panel-meals','panel-history'][i] === 'panel-'+name));
+  if (name === 'analysis') renderAnalysis();
+  if (name === 'history') renderHistory();
+  if (name === 'meals') renderMealPanel();
+}
+
+// ─── LOG EXERCISE ────────────────────────────────────────
+function logExercise() {
+  const name = document.getElementById('ex-name').value.trim();
+  if (!name) { alert('Please enter an exercise name.'); return; }
+  const entry = {
+    id: Date.now(),
+    name,
+    category: document.getElementById('ex-cat').value,
+    time: document.getElementById('ex-time').value,
+    sets: document.getElementById('ex-sets').value || '—',
+    reps: document.getElementById('ex-reps').value || '—',
+    weight: document.getElementById('ex-weight').value || '',
+    notes: document.getElementById('ex-notes').value || '',
+  };
+  const { data, key, day } = getTodayLog();
+  day.exercises.push(entry);
+  saveData(data);
+  document.getElementById('ex-name').value = '';
+  document.getElementById('ex-sets').value = '';
+  document.getElementById('ex-reps').value = '';
+  document.getElementById('ex-weight').value = '';
+  document.getElementById('ex-notes').value = '';
+  renderAll();
+}
+
+// ─── LOG FOOD ────────────────────────────────────────────
+function logFood() {
+  const name = document.getElementById('food-name').value.trim();
+  if (!name) { alert('Please enter a food/meal name.'); return; }
+  const entry = {
+    id: Date.now(),
+    name,
+    type: document.getElementById('food-type').value,
+    time: document.getElementById('food-time').value,
+    cals: parseInt(document.getElementById('food-cals').value) || 0,
+    protein: parseInt(document.getElementById('food-protein').value) || 0,
+    carbs: parseInt(document.getElementById('food-carbs').value) || 0,
+    notes: document.getElementById('food-notes').value || '',
+  };
+  const { data, key, day } = getTodayLog();
+  day.meals.push(entry);
+  saveData(data);
+  document.getElementById('food-name').value = '';
+  document.getElementById('food-cals').value = '';
+  document.getElementById('food-protein').value = '';
+  document.getElementById('food-carbs').value = '';
+  document.getElementById('food-notes').value = '';
+  renderAll();
+}
+
+// ─── DELETE ──────────────────────────────────────────────
+function deleteExercise(id) {
+  const { data, key, day } = getTodayLog();
+  day.exercises = day.exercises.filter(e => e.id !== id);
+  saveData(data);
+  renderAll();
+}
+function deleteMeal(id) {
+  const { data, key, day } = getTodayLog();
+  day.meals = day.meals.filter(e => e.id !== id);
+  saveData(data);
+  renderAll();
+}
+
+// ─── RENDER ALL ──────────────────────────────────────────
+function renderAll() {
+  const { day } = getTodayLog();
+  renderExList(day.exercises);
+  renderFoodList(day.meals);
+  renderScores(day);
+  renderIFVisual();
+}
+
+// ─── EX LIST ─────────────────────────────────────────────
+const catColors = { Strength: '#378ADD', HIIT: '#ff6b35', Cardio: '#5dffa0', Core: '#e8ff47', Mobility: '#c084fc' };
+function renderExList(list) {
+  const el = document.getElementById('ex-log-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🏃</div>No exercises logged yet.</div>'; return; }
+  el.innerHTML = list.map(e => `
+    <div class="log-item">
+      <div class="log-item-left">
+        <div class="log-dot" style="background:${catColors[e.category]||'#888'}"></div>
+        <div>
+          <div class="log-name">${e.name}</div>
+          <div class="log-meta">${e.time} · ${e.sets} sets · ${e.reps}${e.weight ? ' · '+e.weight+'kg' : ''}${e.notes ? ' · '+e.notes : ''}</div>
+        </div>
+      </div>
+      <div class="log-item-right">
+        <span class="log-badge" style="background:${catColors[e.category]+'22'};color:${catColors[e.category]}">${e.category}</span>
+        <button class="btn btn-ghost btn-sm" onclick="deleteExercise(${e.id})" style="padding:4px 8px;font-size:11px;">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ─── FOOD LIST ────────────────────────────────────────────
+const mealColors = { Lunch: '#47c8ff', Dinner: '#c084fc', Snack: '#ffb347', 'Pre-workout': '#ff6b35', 'Post-workout': '#5dffa0' };
+function renderFoodList(list) {
+  const el = document.getElementById('food-log-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🥦</div>No meals logged yet.</div>'; return; }
+  el.innerHTML = list.map(m => `
+    <div class="log-item">
+      <div class="log-item-left">
+        <div class="log-dot" style="background:${mealColors[m.type]||'#888'}"></div>
+        <div>
+          <div class="log-name">${m.name}</div>
+          <div class="log-meta">${m.time} · ${m.cals} kcal · ${m.protein}g protein · ${m.carbs}g carbs${m.notes ? ' · '+m.notes : ''}</div>
+        </div>
+      </div>
+      <div class="log-item-right">
+        <span class="log-badge" style="background:${mealColors[m.type]+'22'};color:${mealColors[m.type]}">${m.type}</span>
+        <button class="btn btn-ghost btn-sm" onclick="deleteMeal(${m.id})" style="padding:4px 8px;font-size:11px;">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ─── SCORES ──────────────────────────────────────────────
+function renderScores(day) {
+  document.getElementById('score-workouts').textContent = day.exercises.length;
+  document.getElementById('score-meals').textContent = day.meals.length;
+  const cals = day.meals.reduce((s, m) => s + m.cals, 0);
+  document.getElementById('score-cals').textContent = cals;
+  document.getElementById('score-streak').textContent = calcStreak();
+}
+
+// ─── IF VISUAL ────────────────────────────────────────────
+function renderIFVisual() {
+  const vis = document.getElementById('if-visual');
+  const fast = 15, eat = 9;
+  vis.innerHTML = `
+    <div class="if-seg" style="width:${(fast/24*100).toFixed(1)}%;background:rgba(136,136,136,0.12);color:var(--muted)">FASTING ${fast}h</div>
+    <div class="if-seg" style="width:${(eat/24*100).toFixed(1)}%;background:rgba(93,255,160,0.12);color:var(--green)">EATING ${eat}h</div>`;
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const inEating = (h >= 13 && h < 22) || (h === 22 && m === 0);
+  const status = document.getElementById('if-status');
+  if (inEating) {
+    const minsLeft = (22 * 60) - (h * 60 + m);
+    status.innerHTML = `<span style="color:var(--green)">✓ Eating window open</span> · ${Math.floor(minsLeft/60)}h ${minsLeft%60}m left · Lunch at 1 PM, Dinner at 8 PM`;
+  } else {
+    let minsToOpen;
+    if (h < 13) minsToOpen = 13 * 60 - (h * 60 + m);
+    else minsToOpen = (24 * 60 - (h * 60 + m)) + 13 * 60;
+    status.innerHTML = `<span style="color:var(--muted)">⏸ Fasting window active</span> · Eating window opens in ${Math.floor(minsToOpen/60)}h ${minsToOpen%60}m`;
+  }
+}
+
+// ─── STREAK ──────────────────────────────────────────────
+function calcStreak() {
+  const data = loadData();
+  let streak = 0;
+  let d = new Date();
+  for (let i = 0; i < 30; i++) {
+    const k = d.toISOString().slice(0,10);
+    const day = data[k];
+    if (day && (day.exercises.length > 0 || day.meals.length > 0)) streak++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+// ─── ANALYSIS ────────────────────────────────────────────
+function renderAnalysis() {
+  const { day } = getTodayLog();
+  const totalCals = day.meals.reduce((s,m) => s+m.cals, 0);
+  const totalProt = day.meals.reduce((s,m) => s+m.protein, 0);
+  const totalCarbs = day.meals.reduce((s,m) => s+m.carbs, 0);
+  const exCount = day.exercises.length;
+  const hasHIIT = day.exercises.some(e => e.category === 'HIIT');
+  const hasStrength = day.exercises.some(e => e.category === 'Strength');
+
+  document.getElementById('mac-cals-val').textContent = `${totalCals} / ${GOAL_CALS} kcal`;
+  document.getElementById('mac-prot-val').textContent = `${totalProt} / ${GOAL_PROTEIN} g`;
+  document.getElementById('mac-carb-val').textContent = `${totalCarbs} / ${GOAL_CARBS} g`;
+  document.getElementById('mac-cals-bar').style.width = Math.min(100, (totalCals/GOAL_CALS*100)).toFixed(1)+'%';
+  document.getElementById('mac-prot-bar').style.width = Math.min(100, (totalProt/GOAL_PROTEIN*100)).toFixed(1)+'%';
+  document.getElementById('mac-carb-bar').style.width = Math.min(100, (totalCarbs/GOAL_CARBS*100)).toFixed(1)+'%';
+
+  const blocks = [];
+
+  if (exCount === 0 && day.meals.length === 0) {
+    blocks.push({ type: 'info', icon: '👋', title: 'Nothing logged yet today', body: 'Start by logging your workout and meals. Even partial data gives useful insights.' });
+  } else {
+    if (totalCals === 0 && day.meals.length > 0) {
+      blocks.push({ type: 'warn', icon: '⚠️', title: 'Calories not entered', body: 'You logged meals but didn\'t add calorie estimates. Try to add approximate values — even rough numbers help track your deficit.' });
+    } else if (totalCals > 0 && totalCals <= GOAL_CALS - 100) {
+      blocks.push({ type: 'good', icon: '✅', title: 'Calorie deficit on track', body: `You're at ${totalCals} kcal vs your goal of ${GOAL_CALS} kcal — you're in a deficit. This is the #1 driver of fat loss. Keep it up.` });
+    } else if (totalCals > GOAL_CALS) {
+      blocks.push({ type: 'bad', icon: '⚠️', title: 'Calorie target exceeded', body: `You've hit ${totalCals} kcal — ${totalCals - GOAL_CALS} kcal over your goal of ${GOAL_CALS}. Consider lighter meals or skip the snack tonight to get back in range.` });
+    } else if (totalCals > 0) {
+      blocks.push({ type: 'good', icon: '✅', title: 'Calories looking good', body: `At ${totalCals} kcal you're close to your target. Log dinner to complete the picture.` });
+    }
+
+    if (day.meals.length > 0 && totalProt > 0) {
+      if (totalProt >= GOAL_PROTEIN * 0.8) {
+        blocks.push({ type: 'good', icon: '💪', title: 'Protein intake strong', body: `${totalProt}g protein today — that's ${Math.round(totalProt/GOAL_PROTEIN*100)}% of your goal. High protein preserves muscle during fat loss and keeps you full.` });
+      } else {
+        blocks.push({ type: 'warn', icon: '🥩', title: 'Protein needs a boost', body: `Only ${totalProt}g so far out of ${GOAL_PROTEIN}g target. Add chicken, paneer, eggs, or a protein shake to your next meal to bridge the gap.` });
+      }
+    }
+
+    if (exCount === 0) {
+      blocks.push({ type: 'warn', icon: '🏃', title: 'No workout logged today', body: 'Rest day? That\'s fine. If it\'s a workout day — even 20 minutes of core work at 7:15 PM counts. Log it when done.' });
+    } else if (exCount >= 3) {
+      blocks.push({ type: 'good', icon: '🔥', title: `Strong session — ${exCount} exercises logged`, body: `${hasHIIT ? 'HIIT included — great for EPOC fat burn. ' : ''}${hasStrength ? 'Strength work noted — this raises your resting metabolism. ' : ''}Good work today.` });
+    } else {
+      blocks.push({ type: 'info', icon: '🏋️', title: `${exCount} exercise${exCount>1?'s':''} logged`, body: 'Keep logging as you complete the session. Your full workout picture helps analysis accuracy.' });
+    }
+
+    const lunchLogged = day.meals.some(m => m.type === 'Lunch');
+    const dinnerLogged = day.meals.some(m => m.type === 'Dinner');
+    const lateSnack = day.meals.some(m => {
+      const t = m.time ? parseInt(m.time.split(':')[0]) : 0;
+      return t >= 22 || t < 6;
+    });
+    if (lateSnack) {
+      blocks.push({ type: 'bad', icon: '🌙', title: 'Late eating detected', body: 'Looks like you ate after 10 PM — this breaks your fasting window. Try to finish all meals by 9:30–10 PM to maintain the 15-hour fast overnight.' });
+    } else if (lunchLogged && dinnerLogged) {
+      blocks.push({ type: 'good', icon: '⏱️', title: 'IF window respected', body: 'Lunch and dinner logged within your eating window. Your 15-hour fast is intact — this supports fat burning and insulin sensitivity overnight.' });
+    }
+
+    const streak = calcStreak();
+    if (streak >= 5) {
+      blocks.push({ type: 'good', icon: '🔥', title: `${streak}-day streak — incredible consistency`, body: 'Consistency is the biggest predictor of fat loss success. You\'re building a real habit.' });
+    } else if (streak >= 2) {
+      blocks.push({ type: 'info', icon: '📈', title: `${streak}-day streak`, body: 'Good momentum! Keep logging every day — even rest days — to maintain your streak and stay aware.' });
+    }
+  }
+
+  const analysisEl = document.getElementById('analysis-output');
+  analysisEl.innerHTML = blocks.length ? blocks.map(b => `
+    <div class="analysis-block ${b.type}">
+      <div class="ab-title">${b.icon} ${b.title}</div>
+      <div class="ab-body">${b.body}</div>
+    </div>`).join('') : '';
+
+  renderSuggestions(day, totalCals, totalProt, exCount);
+  renderStreak();
+}
+
+function renderSuggestions(day, totalCals, totalProt, exCount) {
+  const tips = [];
+  const today = new Date().getDay();
+
+  if (today === 6 || today === 0) {
+    tips.push({ icon: '🏋️', text: 'Weekend — go for your heavy 75–90 min session. Full body strength + HIIT or lower body + metabolic.' });
+  } else {
+    tips.push({ icon: '⚡', text: 'Weekday — quick 20 min session at 7:15 PM. Core, mobility, or light upper body. Done before dinner.' });
+  }
+
+  if (totalProt < 80) tips.push({ icon: '🥚', text: 'Protein is low — add paneer, soya chunks, or moong dal to your next meal. Even a handful of roasted chana (15g protein) works as a snack.' });
+  if (totalCals < 800 && day.meals.length > 0) tips.push({ icon: '🍚', text: 'Calories seem low. Undereating causes muscle loss, not just fat loss. Add complex carbs at dinner.' });
+  if (!day.exercises.some(e => e.category === 'Cardio') && (today === 3)) tips.push({ icon: '🚶', text: 'Wednesday is your LISS cardio day — 15 min incline walk + 10 min bike at 7:15 PM. Zone 2 fat burning.' });
+  if (day.meals.length > 0 && !day.meals.some(m => m.type === 'Post-workout')) tips.push({ icon: '🍛', text: 'Log a post-workout meal after your session — paneer/soya + rice or roti within 45 min aids recovery and fat loss.' });
+  tips.push({ icon: '💧', text: 'Drink 2–3 litres of water today. Dehydration mimics hunger — it\'s the easiest win for fat loss.' });
+  tips.push({ icon: '😴', text: 'Aim for 7–8 hours of sleep. Poor sleep spikes ghrelin (hunger hormone) and cortisol, stalling fat loss.' });
+
+  const el = document.getElementById('suggestions-output');
+  el.innerHTML = `<div class="log-list">${tips.slice(0,5).map(t => `
+    <div class="log-item" style="align-items:flex-start;">
+      <div class="log-item-left">
+        <div style="font-size:18px;flex-shrink:0;margin-top:1px;">${t.icon}</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55;">${t.text}</div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function renderStreak() {
+  const data = loadData();
+  const days = [];
+  const d = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const dd = new Date(d); dd.setDate(d.getDate() - i);
+    const k = dd.toISOString().slice(0,10);
+    const dayData = data[k];
+    const hasActivity = dayData && (dayData.exercises.length > 0 || dayData.meals.length > 0);
+    const isToday = i === 0;
+    days.push({ label: ['S','M','T','W','T','F','S'][dd.getDay()], done: hasActivity, today: isToday });
+  }
+  document.getElementById('streak-display').innerHTML = `
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Last 7 days activity</div>
+    <div class="streak-bar">${days.map(d => `<div class="streak-day ${d.done?'done':''} ${d.today&&!d.done?'today-dot':''}">${d.label}</div>`).join('')}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;">Green = logged activity · Today's streak: <strong style="color:var(--green)">${calcStreak()} days</strong></div>`;
+}
+
+// ─── HISTORY ─────────────────────────────────────────────
+function renderHistory() {
+  const data = loadData();
+  const keys = Object.keys(data).sort().reverse();
+  const el = document.getElementById('history-output');
+  if (!keys.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>No history yet.</div>'; return; }
+  let html = '';
+  keys.forEach(k => {
+    const day = data[k];
+    const cals = day.meals.reduce((s,m)=>s+m.cals,0);
+    const prot = day.meals.reduce((s,m)=>s+m.protein,0);
+    const d = new Date(k+'T12:00:00');
+    const label = d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+    html += `<div style="margin-bottom:16px;">
+      <div style="font-size:13px;font-weight:600;color:var(--accent);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px;">${label} · ${day.exercises.length} exercises · ${day.meals.length} meals · ${cals} kcal · ${prot}g protein</div>`;
+    if (day.exercises.length) {
+      html += `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;">Exercises</div>`;
+      html += day.exercises.map(e=>`<div style="font-size:13px;color:var(--muted);padding:3px 0;">${e.time} · <span style="color:var(--text)">${e.name}</span> · ${e.sets}×${e.reps}${e.weight?' · '+e.weight+'kg':''}</div>`).join('');
+    }
+    if (day.meals.length) {
+      html += `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 4px;">Meals</div>`;
+      html += day.meals.map(m=>`<div style="font-size:13px;color:var(--muted);padding:3px 0;">${m.time} · <span style="color:var(--text)">${m.name}</span> · ${m.cals} kcal · ${m.protein}g protein</div>`).join('');
+    }
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+// ─── EXPORT CSV ──────────────────────────────────────────
+function exportCSV() {
+  const data = loadData();
+  let csv = 'Date,Type,Name,Category/MealType,Time,Sets,Reps,Weight(kg),Calories,Protein(g),Carbs(g),Notes\n';
+  Object.keys(data).sort().forEach(k => {
+    data[k].exercises.forEach(e => {
+      csv += `${k},Exercise,"${e.name}","${e.category}","${e.time}","${e.sets}","${e.reps}","${e.weight}",,,,,"${e.notes}"\n`;
+    });
+    data[k].meals.forEach(m => {
+      csv += `${k},Meal,"${m.name}","${m.type}","${m.time}",,,,${m.cals},${m.protein},${m.carbs},"${m.notes}"\n`;
+    });
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'fitlog_export.csv'; a.click();
+}
+
+// ─── INDIAN VEG MEAL DATABASE ─────────────────────────────
+const MEAL_DB = [
+  { id:1,  name:'Paneer Bhurji + 2 Roti',           emoji:'🧀', meal:['Lunch'],         tags:['High Protein','Quick'],          cals:480, protein:28, carbs:42, fat:18, time:20, ingredients:'200g paneer, 2 whole wheat rotis, onion, tomato, capsicum, cumin, coriander',              why:'Paneer is the king of veg protein — 28g per serving. Whole wheat roti keeps carbs slow-release.' },
+  { id:2,  name:'Moong Dal Chilla + Curd',           emoji:'🥞', meal:['Lunch'],         tags:['High Protein','Low Cal'],        cals:380, protein:22, carbs:38, fat:8,  time:20, ingredients:'1 cup moong dal (soaked), green chilli, ginger, 100g curd',                               why:'Moong dal is the highest-protein dal. Curd adds probiotics that support fat loss.' },
+  { id:3,  name:'Rajma Chawal (brown rice)',          emoji:'🫘', meal:['Lunch'],         tags:['High Protein'],                  cals:520, protein:24, carbs:72, fat:6,  time:30, ingredients:'1 cup rajma, 1 cup brown rice, onion-tomato gravy',                                         why:'Complete protein with rice. Brown rice gives sustained afternoon energy.' },
+  { id:4,  name:'Soya Chunks Curry + 2 Roti',        emoji:'🍛', meal:['Lunch'],         tags:['High Protein'],                  cals:490, protein:32, carbs:44, fat:10, time:25, ingredients:'100g soya chunks, 2 rotis, tomato-onion gravy, spices',                                    why:'Soya chunks: 52g protein per 100g dry. The single best plant-protein source available.' },
+  { id:5,  name:'Chana Masala + Brown Rice',          emoji:'🫛', meal:['Lunch'],         tags:['High Protein','Low Cal'],        cals:450, protein:20, carbs:68, fat:7,  time:25, ingredients:'1 cup chickpeas, brown rice, onion, tomato, amchur, garam masala',                         why:'Chickpeas: high fibre + protein. Keeps you full 5–6 hrs until dinner.' },
+  { id:6,  name:'Tofu Stir Fry + Quinoa',            emoji:'🥗', meal:['Lunch'],         tags:['High Protein','Low Cal'],        cals:420, protein:26, carbs:38, fat:14, time:20, ingredients:'200g tofu, 1 cup quinoa, mixed veg, soy sauce, sesame, ginger',                           why:'Quinoa is a complete protein grain. Tofu adds 20g more. Powerful combo.' },
+  { id:7,  name:'Dal Tadka + 2 Roti + Salad',        emoji:'🍲', meal:['Lunch'],         tags:['Low Cal'],                       cals:420, protein:18, carbs:54, fat:8,  time:20, ingredients:'1 cup toor dal, 2 whole wheat rotis, cucumber-tomato salad, ghee tadka',                   why:'Classic balanced meal. Add a cup of curd on the side to push protein higher.' },
+  { id:8,  name:'Palak Paneer + Brown Rice',          emoji:'🥬', meal:['Lunch'],         tags:['High Protein'],                  cals:500, protein:25, carbs:44, fat:20, time:25, ingredients:'200g paneer, 2 cups spinach, brown rice, spices (skip cream)',                             why:'Iron-rich spinach + paneer = powerful combo. Skip cream for fat-loss version.' },
+  { id:9,  name:'Sprouts Salad Bowl',                 emoji:'🌱', meal:['Lunch'],         tags:['High Protein','Low Cal','Quick'],cals:280, protein:18, carbs:32, fat:5,  time:10, ingredients:'1 cup mixed sprouts, cucumber, tomato, onion, lemon, chaat masala, pomegranate',           why:'Lightest high-protein lunch. Great on light workout days or low calorie days.' },
+  { id:10, name:'Besan Cheela + Mint Chutney',        emoji:'🫓', meal:['Lunch'],         tags:['High Protein','Quick'],          cals:360, protein:20, carbs:36, fat:10, time:15, ingredients:'1 cup besan, onion, tomato, green chilli, ajwain, coriander',                             why:'Besan has 22g protein per 100g. Quick, filling, fat-loss friendly.' },
+  { id:23, name:'Matar Paneer + 2 Roti',             emoji:'🫛', meal:['Lunch'],         tags:['High Protein'],                  cals:510, protein:26, carbs:46, fat:20, time:25, ingredients:'150g paneer, 1 cup green peas, onion-tomato gravy, rotis',                                  why:'Peas add extra fibre and plant protein alongside the paneer.' },
+  { id:24, name:'Lentil Soup + Sourdough/Roti',       emoji:'🥣', meal:['Lunch'],         tags:['Low Cal','Quick'],               cals:360, protein:17, carbs:50, fat:6,  time:20, ingredients:'Mixed lentils (masoor+moong), spinach, tomato, cumin, 1 roti',                            why:'Light warming soup — great on rest days when calorie needs are lower.' },
+  { id:25, name:'Chole Bhature (1 bhatura)',          emoji:'🍽️', meal:['Lunch'],         tags:['High Protein'],                  cals:580, protein:18, carbs:80, fat:16, time:30, ingredients:'1 cup chole, 1 bhatura (baked preferred), onion, pickle',                                  why:'Reserve for heavy workout days (Sat/Sun) — carb-dense for maximum energy.' },
+  { id:26, name:'Paneer Wrap (whole wheat)',          emoji:'🌯', meal:['Lunch'],         tags:['High Protein','Quick'],          cals:440, protein:24, carbs:40, fat:16, time:15, ingredients:'100g paneer, whole wheat wrap, mint chutney, onion, capsicum, chaat masala',               why:'Quick office-friendly lunch. High protein, portable, no reheating needed.' },
+  { id:27, name:'Mixed Dal Khichdi + Raita',          emoji:'🍚', meal:['Lunch'],         tags:['Low Cal'],                       cals:400, protein:17, carbs:58, fat:8,  time:20, ingredients:'Moong+masoor dal, brown rice, turmeric, ghee, curd raita',                                 why:'Easy on digestion, gut-friendly. Good on rest days or tired weekdays.' },
+  { id:28, name:'Soya Pulao + Raita',                 emoji:'🍛', meal:['Lunch'],         tags:['High Protein'],                  cals:470, protein:28, carbs:52, fat:10, time:25, ingredients:'Soya chunks, brown rice, whole spices, onion, mint, curd raita',                           why:'One-pot high-protein meal perfect for meal prep Sundays.' },
+  { id:29, name:'Aloo Gobi + 2 Roti + Dal',           emoji:'🥦', meal:['Lunch'],         tags:['Low Cal'],                       cals:430, protein:15, carbs:60, fat:9,  time:25, ingredients:'Cauliflower, potato, 2 rotis, moong dal, minimal oil',                                    why:'Comfort meal — add a cup of curd to boost the protein to ~20g.' },
+  { id:30, name:'Dahi Rice + Papad',                  emoji:'🍚', meal:['Lunch'],         tags:['Low Cal','Quick'],               cals:350, protein:12, carbs:55, fat:6,  time:10, ingredients:'Cooked rice, thick curd, curry leaves, mustard seeds, green chilli, roasted papad',        why:'South Indian gut-health classic. Light, cooling, perfect for hot days.' },
+  { id:11, name:'Paneer Tikka (baked) + Salad',       emoji:'🧆', meal:['Dinner'],        tags:['High Protein','Low Cal'],        cals:380, protein:30, carbs:12, fat:20, time:25, ingredients:'250g paneer, hung curd marinade, capsicum, onion, spices, bake 200°C',                   why:'High protein, low carb. Baking saves ~100 kcal. Perfect post-workout dinner.' },
+  { id:12, name:'Moong Dal + 1 Roti + Sabzi',         emoji:'🍜', meal:['Dinner'],        tags:['Low Cal'],                       cals:380, protein:19, carbs:50, fat:7,  time:20, ingredients:'1 cup moong dal, 1 roti, seasonal sabzi (lauki, tinda, or bhindi)',                        why:'Moong dal is easiest to digest at night. Light but nourishing.' },
+  { id:13, name:'Tofu & Vegetable Bowl',              emoji:'🥘', meal:['Dinner'],        tags:['High Protein','Low Cal'],        cals:320, protein:24, carbs:18, fat:14, time:20, ingredients:'200g tofu (pan fried), broccoli, beans, capsicum, soy sauce, garlic, ginger',              why:'Low carb, high protein — ideal to hit protein goal without adding evening carbs.' },
+  { id:14, name:'Masoor Dal + Brown Rice + Salad',    emoji:'🍛', meal:['Dinner'],        tags:['High Protein'],                  cals:460, protein:22, carbs:66, fat:6,  time:25, ingredients:'1 cup masoor dal, 3/4 cup brown rice, cucumber raita, lemon',                             why:'Masoor cooks fast, highest iron dal. Complete amino acids with rice.' },
+  { id:15, name:'Kadhi + Brown Rice',                 emoji:'🫕', meal:['Dinner'],        tags:['Low Cal'],                       cals:400, protein:14, carbs:56, fat:12, time:30, ingredients:'Besan + curd kadhi, brown rice (skip pakoras for fat loss)',                               why:'Probiotic curd kadhi is easy on evening digestion. Filling without being heavy.' },
+  { id:16, name:'Mixed Veg Sabzi + 2 Roti + Curd',   emoji:'🥗', meal:['Dinner'],        tags:['Low Cal','Quick'],               cals:420, protein:16, carbs:54, fat:10, time:20, ingredients:'Seasonal mixed veg, 2 rotis, 1 cup curd, minimal oil',                                    why:'Balanced macro dinner. Curd adds protein + gut health overnight.' },
+  { id:18, name:'Lobia Curry + 2 Roti',              emoji:'🫘', meal:['Dinner'],        tags:['High Protein'],                  cals:460, protein:22, carbs:60, fat:8,  time:30, ingredients:'1 cup black-eyed peas, onion-tomato gravy, 2 rotis, cumin, coriander',                    why:'Underrated: 23g protein per cup + zinc for muscle and recovery.' },
+  { id:19, name:'Methi Thepla + Curd + Salad',       emoji:'🫓', meal:['Dinner'],        tags:['Low Cal','Quick'],               cals:360, protein:14, carbs:48, fat:10, time:15, ingredients:'Whole wheat + besan + methi thepla (3 pcs), curd, cucumber salad',                        why:'Methi controls blood sugar — improves insulin sensitivity for overnight fat burn.' },
+  { id:20, name:'Soya Keema Curry + 2 Roti',         emoji:'🍲', meal:['Dinner'],        tags:['High Protein'],                  cals:480, protein:34, carbs:42, fat:11, time:25, ingredients:'100g soya granules, onion, tomato, peas, masalas, 2 rotis',                                why:'Highest protein dinner — 34g. Ideal after heavy Sat/Sun gym sessions.' },
+  { id:21, name:'Palak Dal + 1 Roti',                emoji:'🥬', meal:['Dinner'],        tags:['Low Cal','High Protein'],        cals:370, protein:19, carbs:44, fat:8,  time:20, ingredients:'Mixed dal, fresh spinach, 1 roti, ghee + jeera tadka',                                    why:'Spinach + dal = iron + protein. Low cal but nutrient dense for overnight recovery.' },
+  { id:22, name:'Chickpea Tikki (baked) + Raita',    emoji:'🫛', meal:['Dinner'],        tags:['High Protein','Low Cal'],        cals:350, protein:18, carbs:40, fat:7,  time:25, ingredients:'Boiled chickpeas, breadcrumbs, onion, spices, bake 190°C, curd raita',                    why:'Baked = no frying calories. Great protein + fibre combo to end the day full.' },
+  { id:31, name:'Paneer Soup + 1 Roti',              emoji:'🥣', meal:['Dinner'],        tags:['High Protein','Low Cal'],        cals:300, protein:22, carbs:22, fat:12, time:20, ingredients:'100g paneer cubes, tomato broth, ginger, garlic, spinach, 1 roti',                        why:'Lightest high-protein dinner. Ideal when calorie budget is nearly full but protein is low.' },
+  { id:32, name:'Stuffed Capsicum (paneer filling)',  emoji:'🫑', meal:['Dinner'],        tags:['High Protein','Low Cal'],        cals:330, protein:20, carbs:22, fat:14, time:30, ingredients:'2 capsicums, 150g paneer, onion, spices, baked or pan-roasted',                           why:'Low carb, fun to make, high protein. Great for days when you want something different.' },
+  { id:33, name:'Urad Dal + 2 Roti',                 emoji:'🫘', meal:['Dinner'],        tags:['High Protein'],                  cals:440, protein:20, carbs:56, fat:8,  time:30, ingredients:'1 cup urad dal (whole or split), ghee tadka, 2 rotis, lemon',                            why:'Urad dal is high in protein and B vitamins — excellent for muscle repair at night.' },
+  { id:34, name:'Vegetable Khichdi + Papad',         emoji:'🍚', meal:['Dinner'],        tags:['Low Cal','Quick'],               cals:370, protein:14, carbs:56, fat:7,  time:20, ingredients:'Moong dal, brown rice, mixed veg, turmeric, ghee, roasted papad',                        why:'Easy digestion at night. Add a cup of curd to bump protein to 18g.' },
+  { id:35, name:'Paneer Bhurji + 1 Roti (lighter)',  emoji:'🧀', meal:['Dinner'],        tags:['High Protein','Quick'],          cals:380, protein:24, carbs:22, fat:16, time:15, ingredients:'150g paneer, 1 roti, onion, tomato, capsicum, minimal oil',                              why:'Lighter dinner version of the classic. High protein, less carbs, perfect post-workout.' },
+  { id:36, name:'Sambar + 2 Idli (oats idli)',       emoji:'🥣', meal:['Dinner'],        tags:['Low Cal'],                       cals:350, protein:14, carbs:50, fat:5,  time:25, ingredients:'Oats idli batter, toor dal sambar, mixed vegetables',                                    why:'South Indian staple — oats idli is lighter and higher fibre than regular rice idli.' },
+  { id:37, name:'Paneer Salad Bowl (no grain)',       emoji:'🥗', meal:['Lunch','Dinner'],tags:['High Protein','Low Cal'],        cals:300, protein:22, carbs:14, fat:16, time:10, ingredients:'150g paneer (cubed), cucumber, tomato, onion, lemon, chaat masala, mint',               why:'Maximum protein, minimum calories. Best on non-workout days or when already over carbs.' },
+  { id:38, name:'Moong Dal Soup',                    emoji:'🥣', meal:['Lunch','Dinner'],tags:['Low Cal','Quick'],               cals:260, protein:16, carbs:34, fat:4,  time:15, ingredients:'1 cup moong dal, ginger, cumin, tomato, coriander, lemon',                               why:'Lowest calorie high-protein option. Use as starter to reduce total meal calories.' },
+  { id:39, name:'Tofu Bhurji + 1 Roti',             emoji:'🍳', meal:['Lunch','Dinner'],tags:['High Protein','Quick'],          cals:380, protein:26, carbs:28, fat:14, time:15, ingredients:'200g firm tofu, onion, tomato, capsicum, turmeric, garam masala, 1 roti',               why:'Tofu bhurji = veg alternative to egg bhurji. High protein, quick, and versatile.' },
+  { id:40, name:'Dal Makhani (light) + 1 Roti',     emoji:'🍛', meal:['Lunch','Dinner'],tags:['High Protein'],                  cals:480, protein:20, carbs:52, fat:16, time:35, ingredients:'Black urad + rajma, light cream (or skip), 1 roti, butter minimal',                     why:'Weekend treat meal — nutritious but calorie-dense. Limit butter/cream for fat loss.' },
+  { id:41, name:'Corn + Spinach Soup',               emoji:'🌽', meal:['Lunch','Dinner'],tags:['Low Cal','Quick'],               cals:220, protein:10, carbs:36, fat:4,  time:15, ingredients:'Corn kernels, spinach, vegetable broth, pepper, cornflour',                              why:'Ultra low calorie filler — add as starter to reduce hunger without eating carbs.' },
+  { id:42, name:'Avocado Dahi Bowl',                 emoji:'🥑', meal:['Lunch','Dinner'],tags:['Low Cal','High Protein'],        cals:310, protein:14, carbs:20, fat:18, time:10, ingredients:'1 avocado, 150g thick curd, cucumber, chaat masala, pomegranate seeds',               why:'Healthy fats from avocado + probiotic curd. Great for gut health and satiety.' },
+  { id:43, name:'Pesarattu (green moong crepes)',    emoji:'🥞', meal:['Lunch','Dinner'],tags:['High Protein','Quick'],          cals:340, protein:20, carbs:42, fat:6,  time:15, ingredients:'Whole green moong (soaked), ginger, green chilli, onion, mint chutney',               why:'Andhra classic — whole moong is higher protein and fibre than split moong.' },
+  { id:44, name:'Pav Bhaji (whole wheat pav)',       emoji:'🍞', meal:['Lunch'],         tags:['Low Cal'],                       cals:440, protein:14, carbs:64, fat:10, time:25, ingredients:'Mixed veg bhaji, 2 whole wheat pavs, butter (minimal), lemon, onion',                   why:'Replace white pav with whole wheat. Limit butter. Great on moderate workout days.' },
+  { id:45, name:'Baingan Bharta + 2 Roti',          emoji:'🍆', meal:['Lunch','Dinner'],tags:['Low Cal'],                       cals:350, protein:10, carbs:46, fat:10, time:25, ingredients:'1 large eggplant (roasted), onion, tomato, spices, 2 rotis, curd side',                 why:'Smoky, satisfying, low calorie. Add curd or dal on side to raise protein.' },
+  { id:46, name:'Sabudana Khichdi',                 emoji:'🍚', meal:['Lunch'],         tags:['Quick'],                         cals:430, protein:8,  carbs:76, fat:10, time:20, ingredients:'Sabudana, peanuts, potato, cumin, green chilli, lemon, coriander',                     why:'High carb — ideal before a heavy Saturday workout for maximum glycogen. Not for rest days.' },
+  { id:47, name:'Dhokla (2 pieces) + Chutney',      emoji:'🍡', meal:['Lunch','Dinner'],tags:['Low Cal','Quick'],               cals:280, protein:12, carbs:40, fat:6,  time:15, ingredients:'Besan dhokla, green chutney, sesame, curry leaves (store-bought or steamed)',          why:'Fermented = probiotic. Low calorie, light, great as lighter lunch with salad.' },
+  { id:48, name:'Quinoa Upma',                      emoji:'🫕', meal:['Lunch','Dinner'],tags:['High Protein','Low Cal'],        cals:370, protein:16, carbs:48, fat:8,  time:20, ingredients:'1 cup quinoa, mixed veg, mustard, curry leaves, green chilli, peanuts',               why:'South Indian comfort food upgraded — quinoa adds complete protein vs semolina.' },
+  { id:49, name:'Chana Chaat Bowl',                 emoji:'🫛', meal:['Lunch','Dinner'],tags:['High Protein','Low Cal','Quick'],cals:310, protein:16, carbs:44, fat:5,  time:10, ingredients:'Boiled chickpeas, tomato, onion, coriander, lemon, chaat masala, pomegranate',          why:'No-cook, high protein, zero oil. Perfect quick lunch when time is tight.' },
+  { id:50, name:'Paneer Kathi Roll (wheat)',        emoji:'🌯', meal:['Lunch','Dinner'],tags:['High Protein','Quick'],          cals:450, protein:24, carbs:42, fat:18, time:15, ingredients:'150g paneer, whole wheat roti, onion, capsicum, mint chutney, lemon',                  why:'Street food made healthy. Easy to pack for office, high protein, satisfying.' },
+];
+
+let shownSuggestions = JSON.parse(sessionStorage.getItem('shownSuggestions') || '[]');
+
+const WEEKLY_PLAN = [
+  { day: 'Monday',    lunch: 4,  dinner: 11 },
+  { day: 'Tuesday',  lunch: 10, dinner: 12 },
+  { day: 'Wednesday',lunch: 3,  dinner: 13 },
+  { day: 'Thursday', lunch: 2,  dinner: 21 },
+  { day: 'Friday',   lunch: 8,  dinner: 20 },
+  { day: 'Saturday', lunch: 6,  dinner: 11 },
+  { day: 'Sunday',   lunch: 5,  dinner: 18 },
+];
+
+let activeFilter = 'all';
+let currentSuggestionId = null;
+
+function renderMealPanel() {
+  renderSmartSuggestion();
+  renderMealLibrary(activeFilter);
+  renderWeeklyPlan();
+}
+
+function renderSmartSuggestion(forceRefresh) {
+  const { day } = getTodayLog();
+  const totalCals = day.meals.reduce((s,m)=>s+m.cals,0);
+  const totalProt = day.meals.reduce((s,m)=>s+m.protein,0);
+  const el = document.getElementById('smart-suggestion-output');
+
+  const now = new Date().getHours();
+  const lunchDone = day.meals.some(m => m.type === 'Lunch');
+  const dinnerDone = day.meals.some(m => m.type === 'Dinner');
+
+  let targetMeal = null;
+  let reason = '';
+  const remCals = Math.max(0, GOAL_CALS - totalCals);
+  const remProt = Math.max(0, GOAL_PROTEIN - totalProt);
+
+  if (!lunchDone && now < 15) {
+    targetMeal = 'Lunch';
+    reason = `Haven't logged lunch yet. You need ~${remProt}g more protein and ~${remCals} kcal today.`;
+  } else if (lunchDone && !dinnerDone) {
+    targetMeal = 'Dinner';
+    reason = `Lunch done ✓. For dinner, you still need ~${remProt}g protein and ~${remCals} kcal.`;
+  } else if (!lunchDone && now >= 15) {
+    targetMeal = 'Dinner';
+    reason = `Dinner coming up. You need ~${remProt}g protein and ~${remCals} kcal to hit today's goals.`;
+  } else {
+    el.innerHTML = `<div class="empty" style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">
+      <div style="font-size:28px;margin-bottom:8px;">✅</div>Both meals logged! Check the Analysis tab for your score.<br>
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="renderSmartSuggestion(true)">↻ Get a snack / extra idea</button>
+    </div>`;
+    return;
+  }
+
+  let candidates = MEAL_DB.filter(m => m.meal.includes(targetMeal));
+
+  if (forceRefresh && shownSuggestions.length < candidates.length) {
+    const fresh = candidates.filter(m => !shownSuggestions.includes(m.id));
+    if (fresh.length) candidates = fresh;
+  }
+
+  let ranked;
+  if (totalProt < 60) {
+    ranked = candidates.sort((a,b) => b.protein - a.protein);
+  } else if (totalCals > GOAL_CALS - 300) {
+    ranked = candidates.sort((a,b) => a.cals - b.cals);
+  } else {
+    ranked = candidates.sort((a,b) => (b.protein/b.cals) - (a.protein/a.cals));
+  }
+
+  let picked;
+  if (forceRefresh && currentSuggestionId) {
+    const idx = ranked.findIndex(m => m.id === currentSuggestionId);
+    picked = ranked[(idx + 1) % ranked.length];
+  } else {
+    picked = ranked[0];
+  }
+
+  currentSuggestionId = picked.id;
+  if (!shownSuggestions.includes(picked.id)) {
+    shownSuggestions.push(picked.id);
+    sessionStorage.setItem('shownSuggestions', JSON.stringify(shownSuggestions));
+  }
+
+  const tagHtml = t => {
+    const cls = { Lunch:'tag-lunch', Dinner:'tag-dinner', 'High Protein':'tag-highprot', 'Low Cal':'tag-lowcal', Quick:'tag-quick' };
+    return `<span class="meal-tag ${cls[t]||''}">${t}</span>`;
+  };
+
+  el.innerHTML = `
+    <div class="smart-card" style="animation:fadeIn 0.3s ease;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div class="smart-header" style="margin-bottom:0;">
+          <div class="smart-emoji">${picked.emoji}</div>
+          <div>
+            <div class="smart-title">${picked.name}</div>
+            <div style="font-size:11px;color:var(--accent);margin-top:2px;">Recommended for ${targetMeal}</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;">${[...picked.meal.map(x=>x), ...picked.tags].map(tagHtml).join('')}</div>
+          </div>
+        </div>
+        <button onclick="renderSmartSuggestion(true)" title="Show a different suggestion" style="background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;flex-shrink:0;transition:all 0.15s;font-family:inherit;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">↻ Different meal</button>
+      </div>
+      <div class="smart-reason">${reason}<br><br><strong style="color:var(--text)">Why this?</strong> ${picked.why}</div>
+      <div class="smart-macros">
+        <div class="smart-macro"><div class="smart-macro-val" style="color:var(--accent2)">${picked.cals}</div><div class="smart-macro-lbl">kcal</div></div>
+        <div class="smart-macro"><div class="smart-macro-val" style="color:var(--green)">${picked.protein}g</div><div class="smart-macro-lbl">protein</div></div>
+        <div class="smart-macro"><div class="smart-macro-val" style="color:var(--accent3)">${picked.carbs}g</div><div class="smart-macro-lbl">carbs</div></div>
+        <div class="smart-macro"><div class="smart-macro-val" style="color:var(--amber)">${picked.fat}g</div><div class="smart-macro-lbl">fat</div></div>
+        <div class="smart-macro"><div class="smart-macro-val" style="color:var(--muted)">${picked.time}m</div><div class="smart-macro-lbl">prep</div></div>
+      </div>
+      <div class="meal-ingredients" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">Ingredients</span><br>
+        <span style="font-size:13px;">${picked.ingredients}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="log-meal-btn" style="flex:1;" onclick="quickLogMeal(${picked.id},'${targetMeal}')">+ Log this as today's ${targetMeal}</button>
+        <button class="log-meal-btn" style="flex:1;" onclick="renderSmartSuggestion(true)">↻ Show another option</button>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <div style="font-size:11px;color:var(--muted);text-align:center;">Seen ${shownSuggestions.length} of ${MEAL_DB.filter(m=>m.meal.includes(targetMeal)).length} ${targetMeal} options · <span style="cursor:pointer;color:var(--accent3);" onclick="shownSuggestions=[];sessionStorage.removeItem('shownSuggestions');renderSmartSuggestion(true)">Reset cycle</span></div>
+    </div>`;
+}
+
+function quickLogMeal(id, mealType) {
+  const m = MEAL_DB.find(x => x.id === id) || getUserMeals().find(x => x.id === id);
+  if (!m) return;
+  const now = new Date();
+  const hhmm = now.toTimeString().slice(0,5);
+  const entry = { id: Date.now(), name: m.name, type: mealType, time: hhmm, cals: m.cals, protein: m.protein, carbs: m.carbs, notes: 'from meal planner' };
+  const { data, key, day } = getTodayLog();
+  day.meals.push(entry);
+  saveData(data);
+  renderAll();
+  alert(`✓ "${m.name}" logged as ${mealType}!`);
+  renderSmartSuggestion();
+}
+
+function filterMeals(filter, btn) {
+  activeFilter = filter;
+  document.querySelectorAll('.meal-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMealLibrary(filter);
+}
+
+function getUserMeals() {
+  try { return JSON.parse(localStorage.getItem('fitlog_custom_meals') || '[]'); } catch(e) { return []; }
+}
+function saveUserMeal(m) {
+  const meals = getUserMeals();
+  meals.push(m);
+  localStorage.setItem('fitlog_custom_meals', JSON.stringify(meals));
+}
+function deleteUserMeal(id) {
+  const meals = getUserMeals().filter(m => m.id !== id);
+  localStorage.setItem('fitlog_custom_meals', JSON.stringify(meals));
+  renderMealLibrary(activeFilter);
+}
+
+function renderMealLibrary(filter) {
+  const allMeals = [...MEAL_DB, ...getUserMeals()];
+  let filtered = allMeals;
+  if (filter === 'Lunch') filtered = allMeals.filter(m => m.meal.includes('Lunch'));
+  else if (filter === 'Dinner') filtered = allMeals.filter(m => m.meal.includes('Dinner'));
+  else if (filter === 'High Protein') filtered = allMeals.filter(m => m.tags.includes('High Protein'));
+  else if (filter === 'Low Cal') filtered = allMeals.filter(m => m.tags.includes('Low Cal'));
+  else if (filter === 'Quick') filtered = allMeals.filter(m => m.tags.includes('Quick'));
+  else if (filter === 'My Meals') filtered = getUserMeals();
+
+  const tagHtml = t => {
+    const cls = { Lunch:'tag-lunch', Dinner:'tag-dinner', 'High Protein':'tag-highprot', 'Low Cal':'tag-lowcal', Quick:'tag-quick' };
+    return `<span class="meal-tag ${cls[t]||''}">${t}</span>`;
+  };
+  const isCustom = m => m.id > 9000;
+
+  document.getElementById('meal-library-grid').innerHTML = filtered.length ? filtered.map(m => `
+    <div class="meal-card" style="${isCustom(m)?'border-color:rgba(232,255,71,0.25);':'' }">
+      <div class="meal-card-header">
+        <div>
+          <div style="font-size:20px;margin-bottom:4px;">${m.emoji||'🍽️'}</div>
+          <div class="meal-card-name">${m.name}${isCustom(m)?'<span style="font-size:10px;color:var(--accent);margin-left:6px;">MY MEAL</span>':''}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div style="font-size:12px;color:var(--muted);white-space:nowrap;">${m.time} min</div>
+          ${isCustom(m)?`<button onclick="deleteUserMeal(${m.id})" style="font-size:10px;background:transparent;border:none;color:var(--red);cursor:pointer;padding:0;">✕ remove</button>`:''}
+        </div>
+      </div>
+      <div class="meal-card-tags">${[...m.meal, ...m.tags].map(tagHtml).join('')}</div>
+      <div class="meal-macros">
+        <div class="meal-macro-item"><div class="meal-macro-val" style="color:var(--accent2)">${m.cals}</div><div>kcal</div></div>
+        <div class="meal-macro-item"><div class="meal-macro-val" style="color:var(--green)">${m.protein}g</div><div>protein</div></div>
+        <div class="meal-macro-item"><div class="meal-macro-val" style="color:var(--accent3)">${m.carbs}g</div><div>carbs</div></div>
+        <div class="meal-macro-item"><div class="meal-macro-val" style="color:var(--amber)">${m.fat}g</div><div>fat</div></div>
+      </div>
+      ${m.ingredients ? `<div class="meal-ingredients">${m.ingredients}</div>` : ''}
+      <button class="log-meal-btn" onclick="quickLogMeal(${m.id},'${m.meal[0]}')">+ Log as today's ${m.meal[0]}</button>
+    </div>`).join('') : '<div class="empty">No meals match this filter.</div>';
+}
+
+function renderWeeklyPlan() {
+  const getMeal = id => MEAL_DB.find(m => m.id === id);
+  document.getElementById('weekly-plan-output').innerHTML = WEEKLY_PLAN.map(w => {
+    const l = getMeal(w.lunch), d = getMeal(w.dinner);
+    return `<div class="week-day-row">
+      <div class="week-day-label">${w.day}</div>
+      <div class="week-meals-row">
+        <div class="week-meal-item">
+          <div class="week-meal-type">Lunch (1 PM)</div>
+          <div class="week-meal-name">${l.emoji} ${l.name}</div>
+          <div class="week-meal-macro">${l.cals} kcal · ${l.protein}g protein</div>
+        </div>
+        <div class="week-meal-item">
+          <div class="week-meal-type">Dinner (8 PM)</div>
+          <div class="week-meal-name">${d.emoji} ${d.name}</div>
+          <div class="week-meal-macro">${d.cals} kcal · ${d.protein}g protein</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function submitCustomMeal() {
+  const name = document.getElementById('cm-name').value.trim();
+  if (!name) { alert('Enter a meal name.'); return; }
+  const mealType = document.getElementById('cm-type').value;
+  const tags = [];
+  document.querySelectorAll('.cm-tag-check:checked').forEach(el => tags.push(el.value));
+  const entry = {
+    id: 9000 + Date.now() % 100000,
+    name,
+    emoji: document.getElementById('cm-emoji').value || '🍽️',
+    meal: [mealType],
+    tags,
+    cals: parseInt(document.getElementById('cm-cals').value) || 0,
+    protein: parseInt(document.getElementById('cm-protein').value) || 0,
+    carbs: parseInt(document.getElementById('cm-carbs').value) || 0,
+    fat: parseInt(document.getElementById('cm-fat').value) || 0,
+    time: parseInt(document.getElementById('cm-time').value) || 20,
+    ingredients: document.getElementById('cm-ingredients').value || '',
+    why: document.getElementById('cm-why').value || 'My custom meal.',
+  };
+  saveUserMeal(entry);
+  ['cm-name','cm-cals','cm-protein','cm-carbs','cm-fat','cm-ingredients','cm-why'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cm-emoji').value = '🍽️';
+  document.querySelectorAll('.cm-tag-check').forEach(el => el.checked = false);
+  renderMealLibrary(activeFilter);
+  filterMeals('My Meals', document.querySelector('[data-filter="My Meals"]') || document.querySelectorAll('.meal-filter-btn')[0]);
+  alert(`✓ "${entry.name}" added to your meal library!`);
+}
+
+function clearAllData() {
+  if (confirm('Delete ALL logged data permanently? This cannot be undone.')) {
+    localStorage.removeItem('fitlog_data');
+    renderAll();
+    renderHistory();
+    document.getElementById('analysis-output').innerHTML = '<div class="empty">Log some data to see analysis.</div>';
+  }
+}
+</script>
+</body>
+</html>
